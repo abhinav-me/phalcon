@@ -15,6 +15,7 @@ All notable changes are documented here. The format is based on [Keep a Changelo
 - `Phalcon\Mvc\View\Engine\Volt\Compiler::compileFile()` writing partial compiled files when several processes compile at the same time. [#17839](https://github.com/phalcon/cphalcon/issues/17839)
 - `Phalcon\Mvc\Model::cloneResult()` failing for protected properties. [#17834](https://github.com/phalcon/cphalcon/issues/17834)
 - `Phalcon\Support\Helper\Str\Dynamic::__invoke()` failing when the text or a delimiter contains a `/` character. [#17831](https://github.com/phalcon/cphalcon/issues/17831)
+- `Phalcon\Db\Adapter\Pdo\Sqlite::describeColumns()` marking the integer columns of a composite primary key as auto-incrementing, so the model treated one of them as its identity column. [#940](https://github.com/phalcon/phalcon/issues/940)
 
 ### Removed
 

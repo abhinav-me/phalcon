@@ -126,6 +126,20 @@ class Sqlite extends PdoAdapter
             Enum::FETCH_NUM
         );
 
+        /**
+         * The pragma returns the 1-based position of a column within the
+         * primary key. A position above 1 means the key is composite, and then
+         * no column is a rowid alias, so none is generated.
+         */
+        $compositeKey = false;
+        foreach ($fields as $field) {
+            if ($field[5] > 1) {
+                $compositeKey = true;
+
+                break;
+            }
+        }
+
         foreach ($fields as $field) {
             /**
              * By default, the bind types is 2 (string). SQLite hands back
@@ -185,7 +199,7 @@ class Sqlite extends PdoAdapter
                     $definition["isNumeric"] = true;
                     $definition["bindType"]  = Column::BIND_PARAM_INT;
 
-                    if ($field[5]) {
+                    if (!$compositeKey && $field[5]) {
                         $definition["autoIncrement"] = true;
                     }
 

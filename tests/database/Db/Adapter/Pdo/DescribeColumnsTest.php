@@ -351,6 +351,91 @@ final class DescribeColumnsTest extends AbstractDatabaseTestCase
     }
 
     /**
+     * Tests Phalcon\Db\Adapter\Pdo :: describeColumns() - SQLite composite key
+     *
+     * @issue  https://github.com/phalcon/phalcon/issues/940
+     * @author Phalcon Team <team@phalcon.io>
+     * @since  2026-12-21
+     */
+    #[Group('sqlite')]
+    public function testDbAdapterPdoDescribeColumnsSqliteCompositeKey(): void
+    {
+        $db = new Sqlite(['dbname' => ':memory:']);
+
+        $tables = [
+            'co_composite'     => [
+                'CREATE TABLE co_composite (
+                    store INTEGER NOT NULL,
+                    sku   INTEGER NOT NULL,
+                    PRIMARY KEY (store, sku)
+                )',
+                ['store', 'sku'],
+            ],
+            'co_without_rowid' => [
+                'CREATE TABLE co_without_rowid (
+                    store INTEGER NOT NULL,
+                    sku   INTEGER NOT NULL,
+                    PRIMARY KEY (store, sku)
+                ) WITHOUT ROWID',
+                ['store', 'sku'],
+            ],
+            'co_reversed'      => [
+                'CREATE TABLE co_reversed (
+                    store INTEGER NOT NULL,
+                    sku   INTEGER NOT NULL,
+                    PRIMARY KEY (sku, store)
+                )',
+                ['store', 'sku'],
+            ],
+            'co_mixed'         => [
+                'CREATE TABLE co_mixed (
+                    code  TEXT    NOT NULL,
+                    sku   INTEGER NOT NULL,
+                    PRIMARY KEY (code, sku)
+                )',
+                ['code', 'sku'],
+            ],
+            'co_three'         => [
+                'CREATE TABLE co_three (
+                    a INTEGER NOT NULL,
+                    b INTEGER NOT NULL,
+                    c INTEGER NOT NULL,
+                    PRIMARY KEY (a, b, c)
+                )',
+                ['a', 'b', 'c'],
+            ],
+        ];
+
+        foreach ($tables as $table => [$sql, $keys]) {
+            $db->execute($sql);
+
+            foreach ($db->describeColumns($table) as $column) {
+                $name = $table . '.' . $column->getName();
+
+                $this->assertTrue($column->isPrimary(), $name);
+                $this->assertFalse($column->isAutoIncrement(), $name);
+                $this->assertContains($column->getName(), $keys, $name);
+            }
+        }
+
+        /**
+         * A single column key keeps its behavior.
+         */
+        $db->execute('CREATE TABLE co_single (id INTEGER PRIMARY KEY, name TEXT)');
+        $db->execute('CREATE TABLE co_single_text (code TEXT PRIMARY KEY, qty INTEGER)');
+
+        $columns = $this->getColumnsByName($db, 'co_single');
+        $this->assertTrue($columns['id']->isPrimary());
+        $this->assertTrue($columns['id']->isAutoIncrement());
+
+        $columns = $this->getColumnsByName($db, 'co_single_text');
+        $this->assertTrue($columns['code']->isPrimary());
+        $this->assertFalse($columns['code']->isAutoIncrement());
+        $this->assertFalse($columns['qty']->isPrimary());
+        $this->assertFalse($columns['qty']->isAutoIncrement());
+    }
+
+    /**
      * Tests Phalcon\Db\Adapter\Pdo :: describeColumns() - SQLite float bind type
      *
      * @issue  https://github.com/phalcon/cphalcon/issues/17724
